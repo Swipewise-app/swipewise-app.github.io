@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Classes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<!-- No manifest on purpose: iPhone then saves the full link, schedule included, to the Home Screen. -->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Classes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#b34f00"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1512);--ink:light-dark(#2b211b,#f6eee8);--soft:light-dark(#6a5a50,#c4b3a8);--line:light-dark(#e6ddd6,#40342d);--o:light-dark(#b34f00,#8f4000);--on:light-dark(#a84a00,#ff9d52)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{background:var(--o);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 18px}
+header p{margin:0}h1{margin:0;font-size:16px;font-weight:600}#next{margin-top:10px;font-size:17px}#next b{display:block;font-size:32px;line-height:1.15;font-weight:800}#next span{font-size:20px;font-weight:600}
+main{flex:1;overflow-y:auto;padding:18px;max-width:720px;width:100%;margin:0 auto}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+button{font:600 16px -apple-system,system-ui,sans-serif;color:inherit;background:none;border:0;min-height:52px;cursor:pointer}
+nav button{color:var(--soft)}nav button[aria-current=page]{color:var(--on);box-shadow:inset 0 3px var(--on)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--on);outline-offset:-3px}
+h2{margin:0 0 12px;font-size:22px}.soft{color:var(--soft);font-size:15px}
+.b{background:var(--c);color:var(--t);border-radius:10px}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:16px}#tabs button{min-height:46px;border:1px solid var(--line);border-radius:10px}#tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.r{display:grid;grid-template-columns:80px 1fr;gap:10px;margin-bottom:8px}.r time{font-weight:600;font-size:15px;padding-top:12px}.r .b{padding:10px 14px;margin:0}.r .b b{display:block;font-size:20px}
+.gap p{margin:0;padding:6px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--soft);font-size:15px}.gap time{padding-top:7px;font-weight:400;color:var(--soft)}
+#wk{display:grid;grid-template-columns:26px repeat(5,1fr);gap:0 4px}#wk h3{margin:0 0 6px;font-size:14px;text-align:center}.col{position:relative;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 58px)}.ax{position:relative}.ax span{position:absolute;font-size:13px;color:var(--soft)}
+.col .b{position:absolute;left:0;right:0;border-radius:7px;padding:4px 5px;font-size:13px;line-height:1.15;overflow:hidden}.col b{display:block}
+.k{padding:14px 16px;margin-bottom:10px}.k b{font-size:19px}.k p{margin:4px 0 0;font-size:15px}
+dl{margin:0;display:grid;grid-template-columns:128px 1fr}dt,dd{margin:0;padding:10px 0;border-top:1px solid var(--line)}dt{font-weight:700}.past{color:var(--soft);text-decoration:line-through}
+#tip{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;font-size:15px}
+textarea{width:100%;height:84px;font:16px/1.3 -apple-system,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px;margin-top:10px}
+.go{background:var(--o);color:#fff;border-radius:10px;width:100%;margin-top:8px}summary{min-height:44px;padding-top:10px;font-weight:600;cursor:pointer}details{margin-top:20px}
+@media print{nav{display:none}}
+</style></head><body>
+<header><h1 id="ti">Classes</h1><div id="next" aria-live="polite"></div></header><main id="m"></main>
+<nav id="nav"><button id="v-day">Day</button><button id="v-week">Week</button><button id="v-courses">Courses</button><button id="v-dates">Dates</button></nav>
+<script>{
+const $=i=>document.getElementById(i),X=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const PAL=[['#b93a32','#fff'],['#1d7350','#fff'],['#f5d352','#2b211b'],['#2f5fd0','#fff'],['#8a34b0','#fff'],['#0f7285','#fff'],['#7a4b24','#fff']];
+// UT Austin spring 2027, registrar.utexas.edu/calendars/26-27
+const START='2027-01-11',END='2027-04-26',OFF=d=>d==='2027-01-18'||d>='2027-03-15'&&d<='2027-03-20';
+const DATES=[['2027-01-11','Mon Jan 11','First day of classes'],['2027-01-18','Mon Jan 18','MLK Day, no class'],['2027-01-19','Tue Jan 19','Last day to add a class'],['2027-01-27','Wed Jan 27','Last day to drop without permission. Tuition deadline'],['2027-03-20','Mar 15–20','Spring break'],['2027-04-14','Wed Apr 14','Last day to Q-drop or switch to pass/fail'],['2027-04-26','Mon Apr 26','Last class day'],['2027-04-28','Apr 27–28','Study days'],['2027-05-03','Finals','Apr 29, 30, May 1 and 3'],['2027-05-04','Tue May 4','Residence halls close']];
+const BLD={GSB:'Graduate School of Business',GAR:'Garrison Hall',PAR:'Parlin Hall',PAI:'Painter Hall',EER:'Engineering Education and Research Center',ETC:'Engineering Teaching Center',GEA:'Gearing Hall'};
+const N=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const dec=s=>{try{s=(String(s).match(/s=([\w-]+)/)||[])[1];const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt())));return Array.isArray(o.c)&&Array.isArray(o.m)&&o.m.every(x=>o.c[x[0]]&&+x[1]>=0&&x[1]<5&&+x[2]<+x[3])?o:null}catch{return null}};
+const get=()=>{try{return localStorage.getItem('classes-link')}catch{return null}},put=s=>{try{localStorage.setItem('classes-link',s)}catch{}};
+let S;function load(){const h=dec(location.hash),l=dec(get());S=h&&(!l||h.v>=l.v)?h:l;if(h&&S===h)put(location.hash)}
+const f=h=>`${(h|0)%12||12}:${String(Math.round(h%1*60)).padStart(2,'0')}`,ap=h=>f(h)+(h<12?' AM':' PM');
+const st=k=>{const p=PAL[k%PAL.length];return`--c:${p[0]};--t:${p[1]}`},dayOf=w=>S.m.filter(x=>x[1]===w).sort((a,b)=>a[2]-b[2]);
+const clock=()=>{const q=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{d:`${q.year}-${q.month}-${q.day}`,h:+q.hour+q.minute/60}};
+const wdOf=d=>(new Date(d+'T00:00Z').getUTCDay()+6)%7;
+function nextUp(){const{d:t,h}=clock();let d=new Date((t<START?START:t)+'T00:00Z');
+for(;;d=new Date(+d+864e5)){const s=d.toISOString().slice(0,10);if(s>END)return null;const w=wdOf(s);if(w>4||OFF(s))continue;for(const x of dayOf(w)){if(s===t&&x[3]<=h)continue;return{x,s,w,today:s===t,on:s===t&&x[2]<=h,min:Math.round((x[2]-h)*60),d}}}}
+let sel=0,view='day';
+function head(){if(!S){$('next').innerHTML='';return}const n=nextUp();if(!n){$('next').innerHTML='<b>Classes are done</b>Check your final exam schedule.';return}
+const w=n.on?`Now, until ${ap(n.x[3])}`:n.today?(n.min<=90?`Next, in ${n.min} min`:`Next, today at ${ap(n.x[2])}`):`Next: ${n.d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})} at ${ap(n.x[2])}`;
+$('next').innerHTML=`${w}<b>${X(S.c[n.x[0]][0])}</b><span>${X(n.x[4])}</span>`}
+const inst=()=>navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+const V={
+day(){let last=0,h=inst()?'':`<p id="tip"><b>Make it an app:</b> open this in ${/Android/.test(navigator.userAgent)?'Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>':'Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>'}.</p>`;
+h+='<div id="tabs">'+N.map((n,i)=>`<button data-d="${i}" aria-label="${n}" aria-pressed="${i===sel}">${n.slice(0,3)}</button>`).join('')+`</div><h2>${N[sel]}</h2>`;
+for(const x of dayOf(sel)){const g=Math.round((x[2]-last)*60);if(last&&g>=30)h+=`<div class="r gap"><time>${f(last)}</time><p>Free for ${g%60?g+' min':g/60+(g>60?' hours':' hour')}</p></div>`;
+h+=`<div class="r"><time>${ap(x[2])}</time><p class="b" style="${st(x[0])}"><b>${X(S.c[x[0]][0])}</b>${X(x[4])}, until ${ap(x[3])}</p></div>`;last=x[3]}
+return h+(last?`<div class="r gap"><time>${f(last)}</time><p>Done for the day</p></div>`:'<p class="soft">No classes.</p>')},
+week(){const a=Math.floor(Math.min(...S.m.map(x=>x[2]))),z=Math.ceil(Math.max(...S.m.map(x=>x[3]))),H=(z-a)*58;
+return'<div id="wk"><h3></h3>'+N.map(n=>`<h3>${n.slice(0,3)}</h3>`).join('')+'<div class="ax">'+Array.from({length:z-a},(_,i)=>`<span style="top:${i*58}px">${(a+i)%12||12}</span>`).join('')+'</div>'+N.map((_,w)=>`<div class="col" style="height:${H}px">${dayOf(w).map(x=>`<div class="b" style="${st(x[0])};top:${(x[2]-a)*58+1}px;height:${(x[3]-x[2])*58-3}px"><b>${X(S.c[x[0]][0])}</b>${f(x[2])}</div>`).join('')}</div>`).join('')+'</div>'},
+courses(){return S.c.map((c,i)=>{const g={};for(const x of S.m)if(x[0]===i)(g[[x[2],x[3],x[4]]]??={x,d:[]}).d.push(N[x[1]].slice(0,3));
+return`<div class="b k" style="${st(i)}"><b>${X(c[0])}</b><p>${X(c[1])}${c[2]?', '+X(c[2]):''}</p>`+Object.values(g).map(({x,d})=>{const b=BLD[String(x[4]).split(' ')[0]];return`<p>${d.join(', ')} ${ap(x[2])} to ${ap(x[3])}<br>${X(x[4])}${b?` (${b})`:''}</p>`}).join('')+'</div>'}).join('')},
+dates(){const t=clock().d;return'<h2>Spring 2027</h2><dl>'+DATES.map(([d,a,b])=>`<dt class="${d<t?'past':''}">${a}</dt><dd class="${d<t?'past':''}">${b}</dd>`).join('')+'</dl><p class="soft">Rooms and dates can change. Check UT for the latest.</p>'+`<details><summary>Update schedule</summary>${box()}</details>`}};
+const box=()=>'<label for="ln" class="soft">Paste the new schedule link</label><textarea id="ln"></textarea><button class="go" id="go">Load schedule</button><p id="er" class="soft" role="status"></p>';
+function draw(){head();$('ti').textContent=S?`${S.n}'s classes`:'Classes';$('nav').hidden=!S;$('nav').style.display=S?'':'none';
+$('m').innerHTML=S?V[view]():`<h2>Add your schedule</h2>${box()}`;for(const b of $('nav').children)b.id==='v-'+view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+function pick(){const n=S&&nextUp();sel=n?n.w:0}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.id.slice(2);draw();$('m').scrollTop=0}});
+$('m').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){sel=+d.dataset.d;draw();document.querySelector(`[data-d="${sel}"]`).focus()}
+if(e.target.id==='go'){const s=$('ln').value;if(dec(s)){put(s.slice(s.indexOf('#')));S=dec(s);view='day';pick();draw()}else $('er').textContent="That link doesn't hold a schedule. Copy the whole link and try again."}});
+addEventListener('hashchange',()=>{load();pick();draw()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pick();if(view==='day')draw();else head()}});
+load();pick();draw();setInterval(head,30000);
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}</script></body></html>
