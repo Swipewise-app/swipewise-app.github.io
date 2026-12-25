@@ -22,6 +22,8 @@ h2{margin:0 0 12px;font-size:22px}.soft{color:var(--soft);font-size:15px}
 #nudge{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff55;font-size:16px}#nudge:empty{display:none}
 .h{border:1.5px dashed var(--soft);border-radius:10px;padding:9px 14px;display:flex;gap:10px;align-items:center}.h>p{margin:0;flex:1}.h b{display:block;font-size:17px}.h>p{font-size:15px;color:var(--soft)}.h b{color:var(--ink)}
 .h button{border:1.5px solid var(--on);color:var(--on);border-radius:22px;min-height:44px;padding:0 14px;font-size:15px}.h button[aria-pressed=true]{background:var(--on);color:var(--bg)}
+.wd{margin:-6px 0 12px}.end p{margin:0;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}.end time{padding-top:10px}
+.wb{position:absolute;left:0;right:0;border:1.5px dashed var(--soft);border-radius:7px;padding:3px 4px;font-size:13px;line-height:1.15;overflow:hidden}
 .q{color:var(--soft);font-size:15px;width:100%;margin-top:6px}
 #wk{display:grid;grid-template-columns:26px repeat(5,1fr);gap:0 4px}#wk h3{margin:0 0 6px;font-size:14px;text-align:center}.col{position:relative;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 58px)}.ax{position:relative}.ax span{position:absolute;font-size:13px;color:var(--soft)}
 .col .b{position:absolute;left:0;right:0;border-radius:7px;padding:4px 5px;font-size:13px;line-height:1.15;overflow:hidden}.col b{display:block}
@@ -43,9 +45,9 @@ const DATES=[['2027-01-11','Mon Jan 11','First day of classes'],['2027-01-18','M
 const BLD={GSB:'Graduate School of Business',GAR:'Garrison Hall',PAR:'Parlin Hall',PAI:'Painter Hall',EER:'Engineering Education and Research Center',ETC:'Engineering Teaching Center',GEA:'Gearing Hall'};
 const N=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 // #s= is plain base64url JSON, #z= the same but deflated, to keep links short
-const dec=async s=>{try{const[,k,t]=String(s).match(/#([sz])=([\w-]+)/);let u=Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());if(k==='z')u=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();const o=JSON.parse(new TextDecoder().decode(u));return Array.isArray(o.c)&&Array.isArray(o.m)&&o.m.every(x=>o.c[x[0]]&&+x[1]>=0&&x[1]<5&&+x[2]<+x[3])?(o.h=Array.isArray(o.h)?o.h.filter(x=>Array.isArray(x)&&+x[1]>=0&&x[1]<5&&+x[2]<+x[3]):[],o):null}catch{return null}};
+const dec=async s=>{try{const[,k,t]=String(s).match(/#([sz])=([\w-]+)/);let u=Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());if(k==='z')u=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();const o=JSON.parse(new TextDecoder().decode(u));return Array.isArray(o.c)&&Array.isArray(o.m)&&o.m.every(x=>o.c[x[0]]&&+x[1]>=0&&x[1]<5&&+x[2]<+x[3])?(o.h=Array.isArray(o.h)?o.h.filter(x=>Array.isArray(x)&&+x[1]>=0&&x[1]<5&&+x[2]<+x[3]):[],o.d=Array.isArray(o.d)&&+o.d[0]<+o.d[1]?o.d.map(Number):null,o):null}catch{return null}};
 const get=()=>{try{return localStorage.getItem('classes-link')}catch{return null}},put=s=>{try{localStorage.setItem('classes-link',s)}catch{}};
-let S;async function load(){const h=await dec(location.hash),l=await dec(get());S=h&&(!l||h.v>=l.v)?h:l;if(h&&S===h)put(location.hash)}
+let S,bad=false;async function load(){const h=await dec(location.hash);bad=!h&&/^#[sz]=/.test(location.hash);const l=await dec(get());S=h&&(!l||h.v>=l.v)?h:l;if(h&&S===h)put(location.hash)}
 const f=h=>`${(h|0)%12||12}:${String(Math.round(h%1*60)).padStart(2,'0')}`,ap=h=>f(h)+(h<12?' AM':' PM');
 const st=k=>{const p=PAL[k%PAL.length];return`--c:${p[0]};--t:${p[1]}`},dayOf=w=>S.m.filter(x=>x[1]===w).sort((a,b)=>a[2]-b[2]);
 const clock=()=>{const q=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{d:`${q.year}-${q.month}-${q.day}`,h:+q.hour+q.minute/60}};
@@ -54,6 +56,7 @@ function nextUp(){const{d:t,h}=clock();let d=new Date((t<START?START:t)+'T00:00Z
 for(;;d=new Date(+d+864e5)){const s=d.toISOString().slice(0,10);if(s>END)return null;const w=wdOf(s);if(w>4||OFF(s))continue;for(const x of dayOf(w)){if(s===t&&x[3]<=h)continue;return{x,s,w,today:s===t,on:s===t&&x[2]<=h,min:Math.round((x[2]-h)*60),d}}}}
 let sel=0,view='day',mon=null; // mon: Monday of the week the Day tab shows
 const add=(s,n)=>new Date(+new Date(s+'T00:00Z')+n*864e5).toISOString().slice(0,10);
+// Optional o.d = [start, end] of a workday: gaps inside it read as work time, and it gets a clear finish.
 // Suggestions (o.h): [kind 'm' meal | 's' study, weekday, start, end, title, note]. Ticks stay on this phone.
 let done={},hide=false;try{done=JSON.parse(localStorage.getItem('classes-done'))||{};hide=localStorage.getItem('classes-hide')==='1'}catch{}
 const habits=w=>hide?[]:S.h.filter(x=>x[1]===w),term=d=>d>=START&&d<=END&&wdOf(d)<5&&!OFF(d);
@@ -62,19 +65,21 @@ const w=n.on?`Now, until ${ap(n.x[3])}`:n.today?(n.min<=90?`Next, in ${n.min} mi
 $('next').innerHTML=`${w}<b>${X(S.c[n.x[0]][0])}</b><span>${X(n.x[4])}</span>`}
 const inst=()=>navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 const V={
-day(){let last=0,h=inst()?'':`<p id="tip"><b>Make it an app:</b> open this in ${/Android/.test(navigator.userAgent)?'Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>':'Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>'}.</p>`;
+day(){let last=0,h=(bad?'<p id="tip"><b>This link is damaged</b>, so you may be seeing an older schedule. Ask for the link again.</p>':'')+(inst()?'':`<p id="tip"><b>Make it an app:</b> open this in ${/Android/.test(navigator.userAgent)?'Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>':'Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>'}.</p>`);
 h+='<div id="tabs">'+N.map((n,i)=>`<button data-d="${i}" aria-label="${n}" aria-pressed="${i===sel}">${n.slice(0,3)}</button>`).join('')+`</div><h2>${N[sel]}</h2>`;
 const date=mon&&add(mon,sel),t=clock().d,off=date&&OFF(date);if(off)h+='<p class="soft">No classes this '+N[sel]+'. A normal week looks like this:</p>';
-const L=[...dayOf(sel).map(x=>({x,a:x[2],b:x[3]})),...habits(sel).map(x=>({x,a:x[2],b:x[3],k:1}))].sort((p,q)=>p.a-q.a);
-for(const{x,a,b,k}of L){const g=Math.round((a-last)*60),H=g/60|0;if(last&&g>=45)h+=`<div class="r gap"><time>${f(last)}</time><p>Free for ${[H&&H+(H>1?' hours':' hour'),g%60&&g%60+' min'].filter(Boolean).join(' ')}</p></div>`;
-const c=k&&x[0]==='s'&&date&&!off&&date>=START&&date<=t;
-h+=`<div class="r"><time>${ap(a)}</time>`+(k?`<div class="h"><p><b>${X(x[4])}</b>${X(x[5])}</p>${c?`<button data-t="${date}" aria-pressed="${!!done[date]}">${done[date]?'Done':'Did it'}</button>`:''}</div>`:`<p class="b" style="${st(x[0])}"><b>${X(S.c[x[0]][0])}</b>${X(x[4])}, until ${ap(b)}</p>`)+'</div>';last=Math.max(last,b)}
-h+=last?`<div class="r gap"><time>${f(last)}</time><p>Done for the day</p></div>`:'<p class="soft">No classes.</p>';
-if(S.h.length){const days=mon?[0,1,2,3,4].filter(i=>term(add(mon,i))&&S.h.some(x=>x[0]==='s'&&x[1]===i)):[];const n=days.filter(i=>done[add(mon,i)]).length;
-if(!hide&&n)h+=`<p class="soft">Study stops this week: ${n} of ${days.length}</p>`;h+=`<button class="q" id="hd">${hide?'Show':'Hide'} meal and study suggestions</button>`}
+const L=[...dayOf(sel).map(x=>({x,a:x[2],b:x[3]})),...habits(sel).map(x=>({x,a:x[2],b:x[3],k:1})),...(S.d&&!hide&&dayOf(sel).length?[{a:S.d[1],b:S.d[1],e:1}]:[])].sort((p,q)=>p.a-q.a);
+if(S.d&&!hide){const hr=l=>Math.round(l.reduce((t,x)=>t+x[3]-x[2],0)*4)/4+' h';h+=`<p class="soft wd">Workday ${f(S.d[0])} to ${f(S.d[1])}: ${hr(dayOf(sel))} in class, ${hr(habits(sel).filter(x=>x[0]==='s'))} of focused work</p>`}
+for(const{x,a,b,k,e}of L){const g=Math.round((a-last)*60),H=g/60|0;if(last&&g>=45&&!(S.d&&!hide&&last>=S.d[1]))h+=`<div class="r gap"><time>${f(last)}</time><p>${S.d&&!hide&&a<=S.d[1]?'Get ahead on something: ':'Free for '}${[H&&H+(H>1?' hours':' hour'),g%60&&g%60+' min'].filter(Boolean).join(' ')}</p></div>`;
+if(e){h+=`<div class="r end"><time>${ap(a)}</time><p>Workday done. The evening is yours.</p></div>`;last=Math.max(last,b);continue}
+const id=date+'|'+a,c=k&&x[0]==='s'&&date&&!off&&date>=START&&date<=t;
+h+=`<div class="r"><time>${ap(a)}</time>`+(k?`<div class="h"><p><b>${X(x[4])}</b>${X(x[5])}</p>${c?`<button data-t="${id}" aria-pressed="${!!done[id]}">${done[id]?'Done':'Did it'}</button>`:''}</div>`:`<p class="b" style="${st(x[0])}"><b>${X(S.c[x[0]][0])}</b>${X(x[4])}, until ${ap(b)}</p>`)+'</div>';last=Math.max(last,b)}
+h+=last?S.d&&!hide?'':`<div class="r gap"><time>${f(last)}</time><p>Done for the day</p></div>`:'<p class="soft">No classes.</p>';
+if(S.h.length){const bl=mon?S.h.filter(x=>x[0]==='s'&&term(add(mon,x[1]))):[],n=bl.filter(x=>done[add(mon,x[1])+'|'+x[2]]).length;
+if(!hide&&n)h+=`<p class="soft">Work blocks this week: ${n} of ${bl.length}</p>`;h+=`<button class="q" id="hd">${hide?'Show':'Hide'} meal and work suggestions</button>`}
 return h},
-week(){const a=Math.floor(Math.min(...S.m.map(x=>x[2]))),z=Math.ceil(Math.max(...S.m.map(x=>x[3]))),H=(z-a)*58;
-return'<div id="wk"><h3></h3>'+N.map(n=>`<h3>${n.slice(0,3)}</h3>`).join('')+'<div class="ax">'+Array.from({length:z-a},(_,i)=>`<span style="top:${i*58}px">${(a+i)%12||12}</span>`).join('')+'</div>'+N.map((_,w)=>`<div class="col" style="height:${H}px">${dayOf(w).map(x=>`<div class="b" style="${st(x[0])};top:${(x[2]-a)*58+1}px;height:${(x[3]-x[2])*58-3}px"><b>${X(S.c[x[0]][0])}</b>${f(x[2])}</div>`).join('')}</div>`).join('')+'</div>'},
+week(){const W=w=>habits(w).filter(x=>x[0]==='s'),A=[...S.m,...[0,1,2,3,4].flatMap(W)],a=Math.floor(Math.min(...A.map(x=>x[2]))),z=Math.ceil(Math.max(...A.map(x=>x[3]))),H=(z-a)*58;
+return'<div id="wk"><h3></h3>'+N.map(n=>`<h3>${n.slice(0,3)}</h3>`).join('')+'<div class="ax">'+Array.from({length:z-a},(_,i)=>`<span style="top:${i*58}px">${(a+i)%12||12}</span>`).join('')+'</div>'+N.map((_,w)=>`<div class="col" style="height:${H}px">${dayOf(w).map(x=>`<div class="b" style="${st(x[0])};top:${(x[2]-a)*58+1}px;height:${(x[3]-x[2])*58-3}px"><b>${X(S.c[x[0]][0])}</b>${f(x[2])}</div>`).join('')}${W(w).map(x=>`<div class="wb" style="top:${(x[2]-a)*58+1}px;height:${(x[3]-x[2])*58-3}px">${X(x[4])}</div>`).join('')}</div>`).join('')+'</div>'},
 courses(){return S.c.map((c,i)=>{const g={};for(const x of S.m)if(x[0]===i)(g[[x[2],x[3],x[4]]]??={x,d:[]}).d.push(N[x[1]].slice(0,3));
 return`<div class="b k" style="${st(i)}"><b>${X(c[0])}</b><p>${X(c[1])}${c[2]?', '+X(c[2]):''}</p>`+Object.values(g).map(({x,d})=>{const b=BLD[String(x[4]).split(' ')[0]];return`<p>${d.join(', ')} ${ap(x[2])} to ${ap(x[3])}<br>${X(x[4])}${b?` (${b})`:''}</p>`}).join('')+'</div>'}).join('')},
 dates(){const t=clock().d;return'<h2>Spring 2027</h2><dl>'+DATES.map(([d,a,b])=>`<dt class="${d<t?'past':''}">${a}</dt><dd class="${d<t?'past':''}">${b}</dd>`).join('')+'</dl><p class="soft">Rooms and dates can change. Check UT for the latest.</p>'+`<details><summary>Update schedule</summary>${box()}</details>`}};
