@@ -1,1 +1,5 @@
 node_modules/
+
+# Never commit schedule keys or unencrypted schedules
+*link*.txt
+schedule.json
