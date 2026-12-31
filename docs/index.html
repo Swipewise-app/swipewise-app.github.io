@@ -225,6 +225,11 @@ ul.items{list-style:none;margin:0;padding:0}
 .clgrid input,.clgrid select{font:inherit;font-size:15px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
 .clgrid .tm2{grid-column:1/-1;display:flex;align-items:center;gap:6px}
 .clrow .linkbtn{justify-self:start}
+.clgrid .uq{grid-column:1/-1}
+.uqmsg{display:block;color:var(--muted);font-size:13px}
+.uqmsg:empty{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.imp{display:grid;gap:6px;justify-items:start}
 @media (prefers-reduced-motion:no-preference){.meal{animation:rise .25s ease-out both}@keyframes rise{from{transform:translateY(4px)}to{transform:none}}}
 </style>
 
@@ -1335,7 +1340,7 @@ const str=(x,n)=> typeof x==='string' ? x.trim().slice(0,n) : '';
 function cleanMe(m){
   if(!m || typeof m!=='object') return null;
   const t=x=>/^\d{1,2}:\d{2}$/.test(x||'') ? x : null;
-  const classes=Array.isArray(m.classes) ? m.classes.slice(0,12).map(c=>c&&({course:str(c.course,20), who:str(c.who,30), room:str(c.room,12),
+  const classes=Array.isArray(m.classes) ? m.classes.slice(0,12).map(c=>c&&({unique:String(c.unique||'').replace(/\D/g,'').slice(0,5), course:str(c.course,20), who:str(c.who,30), room:str(c.room,12),
       days:String(c.days||'').toUpperCase().replace(/[^MTWRF]/g,'').split('').filter((d,i,a)=>a.indexOf(d)===i).join(''),
       start:t(c.start), end:t(c.end), bldg: BUILDINGS[c.bldg]? c.bldg : 'OTH'})).filter(c=>c && c.days && c.start && c.end) : ME_DEFAULT.classes;
   const spot=str(m.goTo&&m.goTo.spot,40);
@@ -1440,6 +1445,51 @@ function profileBlock(card){
   }}, PROFILE? 'Update my targets' : 'Set my targets');
   card.append(el('div',{class:'setbtns'}, go)); card.append(out);
 }
+/* Course list for unique-number lookup: courses.json next to this page (optional; without it the lookup is hidden) */
+let COURSES=null;
+async function loadCourses(){
+  try{
+    const r=await fetch('courses.json',{cache:'no-cache'}); if(!r.ok) return;
+    const j=await r.json(); if(!j || typeof j!=='object' || !j.sections || typeof j.sections!=='object') return;
+    const oth=BUILDINGS.OTH; delete BUILDINGS.OTH;
+    for(const [k,b] of Object.entries(j.bldgs||{})){ if(/^[A-Z0-9]{2,5}$/.test(k) && !BUILDINGS[k] && b && typeof b.name==='string' && isFinite(b.lat) && isFinite(b.lon)) BUILDINGS[k]={name:b.name.slice(0,40), lat:+b.lat, lon:+b.lon}; }
+    BUILDINGS.OTH=oth;
+    const tm=x=>/^\d{1,2}:\d{2}$/.test(x||''), secs={};
+    for(const [u,c] of Object.entries(j.sections)){
+      if(!/^\d{5}$/.test(u) || !c || typeof c!=='object') continue;
+      const meets=(Array.isArray(c.meets)?c.meets:[c]).filter(m=>m && tm(m.start) && tm(m.end) && /[MTWRF]/.test(String(m.days||'')) && hm(m.end)>hm(m.start)).slice(0,4)
+        .map(m=>({days:String(m.days).toUpperCase().replace(/[^MTWRF]/g,''), start:m.start, end:m.end, bldg:str(m.bldg,6).toUpperCase(), room:str(m.room,12)}));
+      if(meets.length) secs[u]={course:str(c.course,20), who:str(c.who,30), meets};
+    }
+    if(Object.keys(secs).length) COURSES={term:str(j.term,20), sections:secs};
+  }catch(e){}
+}
+const UTRP_DAY={Monday:'M',Tuesday:'T',Wednesday:'W',Thursday:'R',Friday:'F'};
+function fromUTRP(j){
+  const sched = Array.isArray(j) ? j[0] : (j && Array.isArray(j.schedules)) ? j.schedules[0] : j;
+  if(!sched || !Array.isArray(sched.courses)) throw new Error('not a UTRP schedule');
+  const hhmm=m=>{ m=Math.round(Number(m)); return (m>=0 && m<1440) ? Math.floor(m/60)+':'+String(m%60).padStart(2,'0') : null; };
+  const out=[]; let term='';
+  for(const c of sched.courses){
+    if(!c || typeof c!=='object') continue;
+    if(!term && c.semester && c.semester.season && c.semester.year) term=`${c.semester.season} ${c.semester.year}`;
+    const course=[c.department, c.number].filter(Boolean).join(' ') || String(c.courseName||c.fullName||'');
+    const ins=Array.isArray(c.instructors) && c.instructors[0] || {};
+    const who=String(ins.lastName || ins.fullName || '');
+    const unique=String(c.uniqueId==null?'':c.uniqueId).replace(/\D/g,'').padStart(5,'0').slice(-5);
+    const meets=(c.schedule && Array.isArray(c.schedule.meetings)) ? c.schedule.meetings : [];
+    for(const m of meets){
+      const days=(Array.isArray(m.days)?m.days:[]).map(d=>UTRP_DAY[d]||'').join('');
+      const start=hhmm(m.startTime), end=hhmm(m.endTime);
+      if(!days || !start || !end || hm(end)<=hm(start)) continue;
+      const code=String(m.location && m.location.building || '').toUpperCase().trim(), rm=String(m.location && m.location.room || '').trim();
+      const known=BUILDINGS[code] && !BUILDINGS[code].dorm;
+      out.push({unique: /^0+$/.test(unique)?'':unique, course:course.slice(0,20), who:who.slice(0,30), days, start, end,
+        bldg: known? code : 'OTH', room: (known? rm : [code,rm].filter(Boolean).join(' ')).slice(0,12)});
+    }
+  }
+  return {classes: out.slice(0,12), term, skipped: Math.max(0,out.length-12), name: String(sched.name||'')};
+}
 function setupBlock(){
   const me=MY; const det=el('details',{class:'setup',id:'setup'}); if(state.setupOpen) det.open=true;
   det.addEventListener('toggle',()=>{ state.setupOpen=det.open; });
@@ -1466,7 +1516,7 @@ function setupBlock(){
   det.append(el('label',{class:'swrow',for:'su-rom'}, el('span',{}, el('b',{},'Add a romaine side salad'), el('small',{},'From the Garden Bar at lunch and dinner when it\'s out.')), rom));
   // class schedule
   det.append(el('h3',{},'Class schedule'));
-  det.append(el('p',{class:'hint'},'Meals on the My day tab are fitted between these. Buildings not on the list count as about an 8-minute walk.'));
+  det.append(el('p',{class:'hint'},'Meals on the My day tab are fitted between these. Buildings not on the list count as about an 8-minute walk.'+(COURSES?` Type a class's 5-digit unique number and the rest fills in from the ${COURSES.term||'current'} course list.`:'')));
   const rows=el('div',{class:'classes'});
   const bopts=()=>Object.entries(BUILDINGS).filter(([,b])=>!b.dorm).map(([k,b])=>el('option',{value:k},b.name));
   const addRow=(c={})=>{
@@ -1478,11 +1528,48 @@ function setupBlock(){
     const room=inp(id+'r',c.room,'Room',{maxlength:12,'aria-label':'Room'}), wh=inp(id+'w',c.who,'Instructor',{maxlength:30,'aria-label':'Instructor'});
     const days=dayBoxes(id+'d-', c.days);
     const del=el('button',{class:'linkbtn',type:'button',onclick:()=>row.remove()},'Remove');
-    row.append(el('div',{class:'clgrid'}, course, b, el('span',{class:'tm2'}, st, '–', en), room, wh), days, del);
-    row._read=()=>({course:course.value, start:st.value.replace(/^0(\d)/,'$1'), end:en.value.replace(/^0(\d)/,'$1'), bldg:b.value, room:room.value, who:wh.value, days:readDays(days)});
+    let uq=null, uqMsg=null;
+    if(COURSES){
+      uq=inp(id+'u',c.unique,'Unique #, e.g. 50235',{maxlength:5,inputmode:'numeric',autocomplete:'off',class:'uq','aria-label':'Unique number','aria-describedby':id+'um'});
+      uqMsg=el('small',{class:'uqmsg',id:id+'um',role:'status'});
+      uq.addEventListener('input',()=>{
+        const v=uq.value.replace(/\D/g,'').slice(0,5); if(v!==uq.value) uq.value=v;
+        if(v.length<5){ uqMsg.textContent=''; return; }
+        const sec=COURSES.sections[v];
+        if(!sec){ uqMsg.textContent=`${v} isn't in the ${COURSES.term||''} course list. Check the number, or fill in this class by hand.`; return; }
+        const fill=m=>{ const known=BUILDINGS[m.bldg] && !BUILDINGS[m.bldg].dorm;
+          return {unique:v, course:sec.course, who:sec.who, days:m.days, start:m.start, end:m.end, bldg: known? m.bldg : 'OTH', room: known? m.room : [m.bldg,m.room].filter(Boolean).join(' ').slice(0,12)}; };
+        const [first,...rest]=sec.meets, f=fill(first);
+        course.value=f.course; wh.value=f.who; room.value=f.room; b.value=f.bldg;
+        st.value=f.start.padStart(5,'0'); en.value=f.end.padStart(5,'0');
+        days.querySelectorAll('input').forEach(x=>{ x.checked=f.days.includes(x.dataset.d); });
+        rest.forEach(m=>addRow(fill(m)));
+        uqMsg.textContent=`Filled in ${sec.course||'this class'}`+(rest.length?`, plus ${rest.length} more meeting time${rest.length>1?'s':''} added below`:'')+'. Check it, then tap Save setup.';
+      });
+    }
+    row.append(el('div',{class:'clgrid'}, uq, course, b, el('span',{class:'tm2'}, st, '–', en), room, wh), uqMsg, days, del);
+    row._read=()=>({unique:uq? uq.value : (c.unique||''), course:course.value, start:st.value.replace(/^0(\d)/,'$1'), end:en.value.replace(/^0(\d)/,'$1'), bldg:b.value, room:room.value, who:wh.value, days:readDays(days)});
     rows.append(row);
   };
-  me.classes.forEach(addRow);
+  me.classes.forEach(c=>addRow(c));
+  // Import a whole semester from UT Registration Plus (calendar view: Save as .json)
+  const impFile=el('input',{type:'file',accept:'.json,application/json',id:'su-utrp',class:'vh',tabindex:'-1','aria-hidden':'true'});
+  const impMsg=el('small',{class:'uqmsg',id:'su-utrp-msg',role:'status'});
+  impFile.addEventListener('change',async()=>{
+    const f=impFile.files && impFile.files[0]; impFile.value=''; if(!f) return;
+    try{
+      if(f.size>3e6) throw new Error('too big');
+      const got=fromUTRP(JSON.parse(await f.text()));
+      if(!got.classes.length){ impMsg.textContent='That schedule has no classes with set days and times (online or to-be-arranged classes are left out).'; return; }
+      rows.replaceChildren(); got.classes.forEach(c=>addRow(c));
+      if(got.term) term.value=got.term;
+      impMsg.textContent=`Filled in ${got.classes.length} class time${got.classes.length>1?'s':''}${got.term?' for '+got.term:''}${got.skipped?` (the first 12; ${got.skipped} more didn't fit)`:''}. Check them, then tap Save setup. Nothing changes until you save.`;
+    }catch(e){ impMsg.textContent='That file could not be read. In UT Registration Plus, open the calendar, pick the schedule, then choose Save as .json and import that file here.'; }
+  });
+  det.append(el('div',{class:'imp'},
+    el('button',{class:'btn',type:'button',id:'su-utrp-btn',onclick:()=>impFile.click()},'Import from UT Registration Plus'),
+    el('small',{class:'hint'},'In UT Registration Plus, open the calendar and choose Save as .json, then pick that file here. It replaces the classes below.'),
+    impFile, impMsg));
   det.append(rows);
   det.append(el('button',{class:'btn',type:'button',id:'su-add',onclick:()=>addRow()},'+ Add a class'));
   const msg=el('p',{class:'setmsg',role:'status'});
@@ -1573,7 +1660,7 @@ async function boot(){
   }catch(e){ document.getElementById('main').innerHTML=''; document.getElementById('main').append(el('p',{class:'empty'},'Menus could not load. Check your connection and reopen the page.')); return; }
   const dates=Object.keys(DATA.days); const t=todayStr();
   state.date = dates.includes(t) ? t : dates.find(d=>new Date(d)>=new Date(t)) || dates[dates.length-1];
-  loadNope(); loadPicks(); loadLikes(); loadSettings(); loadProfile(); applyMe();
+  await loadCourses(); loadNope(); loadPicks(); loadLikes(); loadSettings(); loadProfile(); applyMe();
   try{ const h=localStorage.getItem('vdc-hall'); if(h && (HALLS.includes(h)||h==='plan'||h==='day')) state.hall=h; }catch(e){}
   const fresh=document.getElementById('fresh');
   fresh.textContent = dates.includes(t) ? `Menus through ${dayLabel(dates[dates.length-1]).dow} ${dayLabel(dates[dates.length-1]).d}` : 'Menus are out of date';

@@ -15,3 +15,8 @@ A daily feed of UT Austin dining hall menus (J2, Kins and JCL), with nutrition f
 Format: `{updated, semester, hours, days: {"MM/DD/YYYY": {hall: {meal: [[station, recipeId], ...]}}}, rec: {recipeId: [name, portion, legends, cal, protein, carb, fat, fiber, sugar, sodium]}}`
 
 Source: UT Housing & Dining FoodPro, https://hf-foodpro.austin.utexas.edu/foodpro/
+
+## Class schedule setup
+
+- **Import from UT Registration Plus:** in the app's Plan tab → Your setup → Class schedule, students can import the file from UT Registration Plus (calendar → *Save as .json*). Every class, time, building, room and instructor fills in.
+- **Unique-number lookup (optional):** put a `docs/courses.json` next to the app and each class row gets a "Unique #" box that fills in the rest. Build it with `python3 scripts/build_courses.py <export.json or courses.csv> docs/courses.json "Spring 2027"` (run it once per file to merge several). Without that file the box is hidden. UT's course schedule needs an EID login, so this list can't be fetched automatically.
